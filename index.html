@@ -1,97 +1,108 @@
 <!DOCTYPE html>
+<!--
+  Химия SS14: справочник по варке
+  Файлы: index.html (содержимое), style.css (оформление), script.js (поведение).
+  Структура: шапка -> поиск и панель категорий -> категории (К, В, С, Р, Наркотики, Бомбы) -> карточки.
+  Карточка: значок и название -> «Промежуточные компоненты» -> «Синтез конечного продукта» -> итог и доза.
+  Обозначения в рецептах: xN повторить N раз; «в кувшине» без нагрева (кувшин 200u не греется);
+  «30u | 60u» количество для мензурки | для кувшина; >370K нужен нагрев.
+  Цвета в exp-режиме берутся из классов r-* в style.css, inline-стилей на странице нет.
+-->
 <html lang="ru" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Химия SS14</title>
     <link rel="stylesheet" href="style.css">
-    <script>
-        const savedTheme = localStorage.getItem('theme') || 'dark';
-        document.documentElement.setAttribute('data-theme', savedTheme);
-        if (localStorage.getItem('experiment') === 'true') {
-            document.documentElement.classList.add('exp-preload');
-        }
-    </script>
+    <!-- В <head> намеренно: тема и режим применяются до отрисовки, страница не мигает -->
+    <script src="script.js"></script>
 </head>
 <body>
-
-<button id="exp-toggle" class="exp-toggle">Режим: Обычный</button>
-<button id="theme-toggle" class="theme-toggle">Светлая тема</button>
-
-<!-- Триггер для выезжающего меню -->
-<div class="nav-trigger" aria-hidden="true"></div>
-
-<nav class="side-nav" aria-label="Навигация по категориям">
-    <div class="side-nav-label">Категории</div>
-    <button type="button" data-target="cat-k" style="border-left-color: #a855f7; color: var(--text-main);"><span class="nav-icon" style="color: #a855f7;">!</span> Критически важные</button>
-    <button type="button" data-target="cat-v" style="border-left-color: #10b981; color: var(--text-main);"><span class="nav-icon" style="color: #10b981;">☣</span> Вирусы</button>
-    <button type="button" data-target="cat-s" style="border-left-color: #f59e0b; color: var(--text-main);"><span class="nav-icon" style="color: #f59e0b;">½</span> Ситуативные</button>
-    <button type="button" data-target="cat-r" style="border-left-color: #8b949e; color: var(--text-main);"><span class="nav-icon" style="color: #8b949e;">♻</span> Разное</button>
-    <button type="button" data-target="cat-combat" style="border-left-color: #846843; color: var(--text-main);"><span class="nav-icon" style="color: ##734e1e; display: inline-flex; align-items: center; justify-content: center; margin-right: 8px; font-size: 16px;">&#x1F48A;&#xFE0E;</span> Наркотики и стимуляторы</button>
-    <button type="button" data-target="cat-bombs" style="border-left-color: #ef4444; color: var(--text-main);"><span class="nav-icon" style="color: #ef4444;">✹</span> Бомбы</button>
-</nav>
+<canvas id="snow-canvas" class="snow-canvas" aria-hidden="true" hidden></canvas>
 
 <div class="container">
     <div class="header-top">
         <h1 class="header-title">Химия <span>SS14</span></h1>
         <div class="header-subtitle">Для новичков и профессионалов • Оптимизированные рецепты крафта</div>
+        <div class="winter-garland" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
     </div>
 
+    <div class="controls-panel">
+        <div class="search-bar">
+            <input id="search-input" class="search-input" type="search" placeholder="Поиск по названию, категории, коду или реагенту..." aria-label="Поиск рецепта">
+            <button id="search-clear" class="search-clear" type="button" title="Очистить поиск" aria-label="Очистить поиск" hidden>✕</button>
+            <button id="exp-toggle" class="mode-btn" type="button" title="Экспериментальный режим">MODE</button>
+            <button id="winter-toggle" class="icon-btn" type="button" title="Зимнее настроение" aria-label="Зимнее настроение">❄️</button>
+            <button id="snow-toggle" class="icon-btn" type="button" title="Падающий снег" aria-label="Падающий снег">🌨️</button>
+            <button id="theme-toggle" class="icon-btn" type="button" title="Переключить тему" aria-label="Переключить тему">☀️</button>
+        </div>
+
+        <nav class="category-bar" aria-label="Категории рецептов">
+            <button id="cat-mode-toggle" class="cat-mode-btn" type="button" title="Режим 1: скрывать невыбранные категории. Режим 2: переход к категории.">Клик: Фильтр</button>
+            <button class="cat-btn tone-purple" type="button" data-target="cat-k"><span class="nav-icon">!</span> Критически важные</button>
+            <button class="cat-btn tone-emerald" type="button" data-target="cat-v"><span class="nav-icon">☣</span> Вирусы</button>
+            <button class="cat-btn tone-amber" type="button" data-target="cat-s"><span class="nav-icon">½</span> Ситуативные</button>
+            <button class="cat-btn tone-gray" type="button" data-target="cat-r"><span class="nav-icon">♻</span> Разное</button>
+            <button class="cat-btn tone-brown" type="button" data-target="cat-combat"><span class="nav-icon nav-icon--emoji">&#x1F48A;&#xFE0E;</span> Наркотики и стимуляторы</button>
+            <button class="cat-btn tone-red" type="button" data-target="cat-pyro"><span class="nav-icon">✹</span> Бомбы</button>
+        </nav>
+    </div>
+
+    <div id="search-empty" class="search-empty" hidden>По вашему запросу ничего не найдено</div>
+
     <!-- КАТЕГОРИЯ: КРИТИЧЕСКИ ВАЖНЫЕ -->
-    <div class="category-header" id="cat-k" style="color: #a855f7; border-bottom-color: #a855f7;"><span class="cat-icon">!</span> Критически важные</div>
+    <div class="category-header tone-purple" id="cat-k"><span class="cat-icon">!</span> Критически важные</div>
 
     <div class="grid-container">
 
         <!-- K1: ПЕНТЕНОВАЯ -->
-        <div class="card card-k1" style="--card-color: #a855f7;">
+        <div class="card card-k1 tint-purple">
             <div class="card-header">
                 <div class="card-title-wrapper"><span class="k-badge">К1</span><h2 class="card-title">Пентеновая кислота</h2></div>
-                <div class="card-stats">100u/менз.<br><span class="big-green">4 = 400u</span></div>
+                <div class="card-stats">180u/кувш.<br><span class="big-green">2 = 360u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
                 <div class="component-box">
-                    <div class="comp-title">Серная кислота 60u</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 20 + <span class="reagent" style="--reagent-color:#FFF385">Сера</span> 20 + <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 40</div>
+                    <div class="comp-title">Серная кислота 30u</div>
+                    <div class="comp-formula">= <span class="reagent r-vodorod">Водород</span> 10 + <span class="reagent r-sera">Сера</span> 10 + <span class="reagent r-kislorod">Кислород</span> 20</div>
                 </div>
                 <div class="component-box">
-                    <div class="comp-title">Политриновая кислота <span class="multiplier">x2</span> по 90u</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#BF8C00">Серная</span> 30 + <span class="reagent" style="--reagent-color:#C6C8CC">Калий</span> 30 + <span class="reagent" style="--reagent-color:#7E009E">Плазма</span> 30</div>
+                    <div class="comp-title">Политриновая кислота 90u</div>
+                    <div class="comp-formula">= <span class="reagent r-sernaya">Серная</span> 30 + <span class="reagent r-kaliy">Калий</span> 30 + <span class="reagent r-plazma">Плазма</span> 30</div>
                 </div>
                 <div class="component-box">
-                    <div class="comp-title">Йодистый калий <span class="multiplier">x2</span> по 100u</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#9400D3">Йод</span> 50 + <span class="reagent" style="--reagent-color:#C6C8CC">Калий</span> 50</div>
+                    <div class="comp-title">Йодистый калий 110u</div>
+                    <div class="comp-formula">= <span class="reagent r-yod">Йод</span> 55 + <span class="reagent r-kaliy">Калий</span> 55</div>
                 </div>
                 <div class="component-box">
-                    <div class="comp-title">Масло по 90u</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#A76B1C">Сварочное топливо</span> 30 + <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 30 + <span class="reagent" style="--reagent-color:#22282B">Углерод</span> 30</div>
+                    <div class="comp-title">Масло 60u</div>
+                    <div class="comp-formula">= <span class="reagent r-svarochnoe-toplivo">Сварочное топливо</span> 20 + <span class="reagent r-vodorod">Водород</span> 20 + <span class="reagent r-uglerod">Углерод</span> 20</div>
                 </div>
                 <div class="component-box">
-                    <div class="comp-title">Аммиак 80u</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#A1E1FF">Азот</span> 20 + <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 60</div>
+                    <div class="comp-title">Аммиак 40u</div>
+                    <div class="comp-formula">= <span class="reagent r-azot">Азот</span> 10 + <span class="reagent r-vodorod">Водород</span> 30</div>
                 </div>
                 <div class="component-box">
-                    <div class="comp-title">Цианид <span class="multiplier">x2</span> по 90u</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#B67823">Масло</span> 30 + <span class="reagent" style="--reagent-color:#77B58E">Аммиак</span> 30 + <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 30 <span class="hl-heat">&gt;370K</span></div>
+                    <div class="comp-title">Цианид 90u</div>
+                    <div class="comp-formula">= <span class="reagent r-maslo">Масло</span> 30 + <span class="reagent r-ammiak">Аммиак</span> 30 + <span class="reagent r-kislorod">Кислород</span> 30 <span class="hl-heat">&gt;370K</span></div>
                 </div>
                 <div class="component-box">
-                    <div class="comp-title">Галоперидол по 100u</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#B67823">Масло</span> 20 + <span class="reagent" style="--reagent-color:#F0F0F0">Йодистый калий</span> 20 + <span class="reagent" style="--reagent-color:#C0C0C0">Алюминий</span> 20 + <span class="reagent" style="--reagent-color:#A2FF00">Хлор</span> 20 + <span class="reagent" style="--reagent-color:#BA85CC">Фтор</span> 20</div>
+                    <div class="comp-title">Галоперидол 100u</div>
+                    <div class="comp-formula">= <span class="reagent r-maslo">Масло</span> 20 + <span class="reagent r-yodistyy-kaliy">Йодистый калий</span> 20 + <span class="reagent r-alyuminiy">Алюминий</span> 20 + <span class="reagent r-khlor">Хлор</span> 20 + <span class="reagent r-ftor">Фтор</span> 20 <span class="hl-heat">&lt;370K</span></div>
                 </div>
-                <div class="section-label">Синтез конечного продукта</div>
+                <div class="section-label">Синтез конечного продукта в кувшине 180u (без нагрева)</div>
                 <div>
-                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Политриновая</div><div class="synth-qty">25u</div></div>
-                    <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Йодистый калий</div><div class="synth-qty">25u</div></div>
-                    <div class="synth-step"><div class="synth-num">3</div><div class="synth-name">Галоперидол</div><div class="synth-qty">25u</div></div>
-                    <div class="synth-step"><div class="synth-num">4</div><div class="synth-name">Цианид</div><div class="synth-qty">25u</div></div>
-                    <div class="synth-step"><div class="synth-num">5</div><div class="synth-name" style="color:var(--highlight-green);">Выход</div><div class="synth-qty"><span class="multiplier">x4</span> = 400u</div></div>
-                </div>
-                <div class="final-output" style="border-color:var(--accent-cyan);">
-                    <div class="final-title" style="color:var(--accent-cyan);">Кувшинный синтез 200u (без нагрева) <span class="multiplier">x2</span></div>
-                    <div class="final-desc" style="color:var(--text-main);">Политриновая 50 + KI 50 + Галоперидол 50 + Цианид 50 = 200u</div>
+                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Политриновая</div><div class="synth-qty">45u</div></div>
+                    <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Йодистый калий</div><div class="synth-qty">45u</div></div>
+                    <div class="synth-step"><div class="synth-num">3</div><div class="synth-name">Галоперидол</div><div class="synth-qty">45u</div></div>
+                    <div class="synth-step"><div class="synth-num">4</div><div class="synth-name">Цианид</div><div class="synth-qty">45u</div></div>
+                    <div class="synth-step"><div class="synth-num">5</div><div class="synth-name text-highlight">Выход</div><div class="synth-qty"><span class="multiplier">x2</span> = 360u</div></div>
                 </div>
                 <div class="final-output">
-                    <div class="final-title">4 = 400u</div>
+                    <div class="final-title">2 = 360u</div>
                     <div class="final-desc">0.25 ед/сек • выводит 3u/тик всех в-в • лечит 1 яд и 1 радиацию за тик • 90% защита от радиации 8 сек/ед.</div>
                     <div class="dose-info">Доза: 5–10u</div>
                 </div>
@@ -99,26 +110,48 @@
         </div>
 
         <!-- K2: ОКСАНДРОЛОН -->
-        <div class="card card-k2" style="--card-color: #06b6d4;">
+        <div class="card card-k2 tint-cyan">
             <div class="card-header">
                 <div class="card-title-wrapper"><span class="k-badge">К2</span><h2 class="card-title">Оксандролон</h2></div>
-                <div class="card-stats">100u/менз.<br><span class="big-green">4 = 400u</span></div>
+                <div class="card-stats">200u/кувш.<br><span class="big-green">2 = 400u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
-                <div class="component-box"><div class="comp-title">Столовая соль по 40u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#A7B3D6">Натрий</span> 20 + <span class="reagent" style="--reagent-color:#A2FF00">Хлор</span> 20 <span class="hl-heat">&gt;370K</span></div></div>
-                <div class="component-box"><div class="comp-title">Аммиак по 40u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 30 + <span class="reagent" style="--reagent-color:#A1E1FF">Азот</span> 10</div></div>
-                <div class="component-box"><div class="comp-title">Карбонат натрия <span class="multiplier">x2</span> по 80u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#E0E0E0">Соль</span> 20 + <span class="reagent" style="--reagent-color:#77B58E">Аммиак</span> 20 + <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 20 + <span class="reagent" style="--reagent-color:#22282B">Углерод</span> 20</div></div>
-                <div class="component-box"><div class="comp-title">Фенол <span class="multiplier">x3</span> по 40u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 30 + <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 10 + <span class="reagent" style="--reagent-color:#22282B">Углерод</span> 20 <span class="hl-heat">&gt;310K</span></div></div>
-                <div class="component-box"><div class="comp-title">Дермалин <span class="multiplier">x2</span> по 90u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#364266">Кремний</span> 15 + <span class="reagent" style="--reagent-color:#22282B">Углерод</span> 15 + <span class="reagent" style="--reagent-color:#F5DA9A">Фосфор</span> 30 + <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 30</div></div>
-                <div class="component-box"><div class="comp-title">Ферсилицит по 80u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#434B4D">Железо</span> 40 + <span class="reagent" style="--reagent-color:#434B4D">Кремний</span> 40 <span class="hl-heat">&gt;310K</span></div></div>
-                <div class="component-box"><div class="comp-title">Лепоразин по 160u (в кувшине)</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#8899aa">Ферсилицит</span> 80 + <span class="reagent" style="--reagent-color:#7E009E">Плазма</span> 1 + <span class="reagent" style="--reagent-color:#B05B3C">Медь</span> 80</div></div>
-                <div class="section-label">Синтез конечного продукта в кувшине</div>
+                <div class="component-box">
+                    <div class="comp-title">Столовая соль 30u</div>
+                    <div class="comp-formula">= <span class="reagent r-natriy">Натрий</span> 15 + <span class="reagent r-khlor">Хлор</span> 15 <span class="hl-heat">&gt;370K</span></div>
+                </div>
+                <div class="component-box">
+                    <div class="comp-title">Аммиак 40u</div>
+                    <div class="comp-formula">= <span class="reagent r-vodorod">Водород</span> 30 + <span class="reagent r-azot">Азот</span> 10</div>
+                </div>
+                <div class="component-box">
+                    <div class="comp-title">Карбонат натрия 120u (в кувшине)</div>
+                    <div class="comp-formula">= <span class="reagent r-stolovaya-sol">Соль</span> 30 + <span class="reagent r-ammiak">Аммиак</span> 30 + <span class="reagent r-kislorod">Кислород</span> 30 + <span class="reagent r-uglerod">Углерод</span> 30</div>
+                </div>
+                <div class="component-box">
+                    <div class="comp-title">Фенол <span class="multiplier">x2</span> по 60u</div>
+                    <div class="comp-formula">= <span class="reagent r-vodorod">Водород</span> 45 + <span class="reagent r-kislorod">Кислород</span> 15 + <span class="reagent r-uglerod">Углерод</span> 30 <span class="hl-heat">&gt;310K</span></div>
+                </div>
+                <div class="component-box">
+                    <div class="comp-title">Дермалин 120u (в кувшине)</div>
+                    <div class="comp-formula">= <span class="reagent r-kremniy">Кремний</span> 20 + <span class="reagent r-uglerod">Углерод</span> 20 + <span class="reagent r-kislorod">Кислород</span> 40 + <span class="reagent r-fosfor">Фосфор</span> 40</div>
+                </div>
+                <div class="component-box">
+                    <div class="comp-title">Ферсилицит 50u</div>
+                    <div class="comp-formula">= <span class="reagent r-zhelezo">Железо</span> 25 + <span class="reagent r-kremniy">Кремний</span> 25 <span class="hl-heat">&gt;310K</span></div>
+                </div>
+                <div class="component-box">
+                    <div class="comp-title">Лепоразин 100u (в кувшине)</div>
+                    <div class="comp-formula">= <span class="reagent r-fersilitsit">Ферсилицит</span> 50 + <span class="reagent r-plazma">Плазма</span> 1 + <span class="reagent r-med">Медь</span> 50</div>
+                </div>
+                <div class="section-label">Синтез конечного продукта в кувшине 200u (без нагрева)</div>
                 <div>
-                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Карбонат натрия</div><div class="synth-qty">50u <span class="synth-sep">|</span> <span class="synth-jug">50u</span></div></div>
-                    <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Дермалин</div><div class="synth-qty">50u <span class="synth-sep">|</span> <span class="synth-jug">50u</span></div></div>
-                    <div class="synth-step"><div class="synth-num">3</div><div class="synth-name">Фенол</div><div class="synth-qty">50u <span class="synth-sep">|</span> <span class="synth-jug">50u</span></div></div>
-                    <div class="synth-step"><div class="synth-num">4</div><div class="synth-name">Лепоразин</div><div class="synth-qty">50u <span class="synth-sep">|</span> <span class="synth-jug">50u</span></div></div>
+                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Карбонат натрия</div><div class="synth-qty">50u</div></div>
+                    <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Дермалин</div><div class="synth-qty">50u</div></div>
+                    <div class="synth-step"><div class="synth-num">3</div><div class="synth-name">Фенол</div><div class="synth-qty">50u</div></div>
+                    <div class="synth-step"><div class="synth-num">4</div><div class="synth-name">Лепоразин</div><div class="synth-qty">50u</div></div>
+                    <div class="synth-step"><div class="synth-num">5</div><div class="synth-name text-highlight">Выход</div><div class="synth-qty"><span class="multiplier">x2</span> = 400u</div></div>
                 </div>
                 <div class="final-output">
                     <div class="final-title">2 = 400u</div>
@@ -129,57 +162,72 @@
         </div>
 
         <!-- K3: АРТИПЛАСТИНЫ -->
-        <div class="card card-k3" style="--card-color: #10b981;">
+        <div class="card card-k3 tint-emerald">
             <div class="card-header">
                 <div class="card-title-wrapper"><span class="k-badge">К3</span><h2 class="card-title">Артипластины</h2></div>
-                <div class="card-stats">70u/менз.<br><span class="big-green">6 = 420u</span></div>
+                <div class="card-stats">100u/менз.<br><span class="big-green">4 = 400u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
-                <div class="component-box"><div class="comp-title">Столовая соль по 20u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#A7B3D6">Натрий</span> 10 + <span class="reagent" style="--reagent-color:#A2FF00">Хлор</span> 10 <span class="hl-heat">&gt;370K</span></div></div>
-                <div class="component-box"><div class="comp-title">Физраствор по 100u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#75B1F0">Вода</span> 80 + <span class="reagent" style="--reagent-color:#E0E0E0">Столовая соль</span> 20</div></div>
-                <div class="component-box"><div class="comp-title">Инапровалин по 30u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 10 + <span class="reagent" style="--reagent-color:#FFFFFF">Сахар</span> 10 + <span class="reagent" style="--reagent-color:#22282B">Углерод</span> 10</div></div>
-                <div class="component-box"><div class="comp-title">Серная кислота по 30u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 10 + <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 20 + <span class="reagent" style="--reagent-color:#FFF385">Сера</span> 10</div></div>
-                <div class="component-box"><div class="comp-title">Транексамовая кислота по 90u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#731024">Инапровалин</span> 30 + <span class="reagent" style="--reagent-color:#BF8C00">Серная</span> 30 + <span class="reagent" style="--reagent-color:#FFFFFF">Сахар</span> 30</div></div>
+                <div class="component-box">
+                    <div class="comp-title">Столовая соль 30u</div>
+                    <div class="comp-formula">= <span class="reagent r-natriy">Натрий</span> 15 + <span class="reagent r-khlor">Хлор</span> 15 <span class="hl-heat">&gt;370K</span></div>
+                </div>
+                <div class="component-box">
+                    <div class="comp-title">Физраствор 150u</div>
+                    <div class="comp-formula">= <span class="reagent r-voda">Вода</span> 120 + <span class="reagent r-stolovaya-sol">Столовая соль</span> 30</div>
+                </div>
+                <div class="component-box">
+                    <div class="comp-title">Инапровалин 30u</div>
+                    <div class="comp-formula">= <span class="reagent r-kislorod">Кислород</span> 10 + <span class="reagent r-sakhar">Сахар</span> 10 + <span class="reagent r-uglerod">Углерод</span> 10</div>
+                </div>
+                <div class="component-box">
+                    <div class="comp-title">Серная кислота 30u</div>
+                    <div class="comp-formula">= <span class="reagent r-vodorod">Водород</span> 10 + <span class="reagent r-kislorod">Кислород</span> 20 + <span class="reagent r-sera">Сера</span> 10</div>
+                </div>
+                <div class="component-box">
+                    <div class="comp-title">Транексамовая кислота 90u</div>
+                    <div class="comp-formula">= <span class="reagent r-inaprovalin">Инапровалин</span> 30 + <span class="reagent r-sernaya">Серная</span> 30 + <span class="reagent r-sakhar">Сахар</span> 30</div>
+                </div>
                 <div class="section-label">Синтез конечного продукта</div>
                 <div>
-                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Физраствор</div><div class="synth-qty">30u <span class="synth-sep">|</span> <span class="synth-jug">60u</span></div></div>
-                    <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Транексамовая</div><div class="synth-qty">20u <span class="synth-sep">|</span> <span class="synth-jug">40u</span></div></div>
-                    <div class="synth-step"><div class="synth-num">3</div><div class="synth-name">Железо</div><div class="synth-qty">10u <span class="synth-sep">|</span> <span class="synth-jug">20u</span></div></div>
-                    <div class="synth-step"><div class="synth-num">4</div><div class="synth-name">Медь</div><div class="synth-qty">10u <span class="synth-sep">|</span> <span class="synth-jug">20u</span></div></div>
+                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Физраствор</div><div class="synth-qty">30u</div></div>
+                    <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Транексамовая</div><div class="synth-qty">20u</div></div>
+                    <div class="synth-step"><div class="synth-num">3</div><div class="synth-name">Железо</div><div class="synth-qty">10u</div></div>
+                    <div class="synth-step"><div class="synth-num">4</div><div class="synth-name">Медь</div><div class="synth-qty">10u</div></div>
                     <div class="synth-step"><div class="synth-num">5</div><div class="synth-name">Нагреть</div><div class="synth-qty hl-heat">&gt;310K</div></div>
                 </div>
                 <div class="final-output">
-                    <div class="final-title">6 = 420u</div>
-                    <div class="final-desc">Лечит 10 кровопотери за единицу (при &lt;11u). Уменьшает кровотечение. Восстанавливает кровь в организме.</div>
+                    <div class="final-title">4 = 400u</div>
+                    <div class="final-desc">Лечит 10 кровопотери за единицу (при &lt;11u). Уменьшает кровотечение. Восстанавливает кровь в организме.<br><span class="note-small">При варке слышен звук «выливания», но лужи нет: готовые 100u остаются в мензурке.</span></div>
                     <div class="dose-info">Доза: 10u • передоз 11u</div>
                 </div>
             </div>
         </div>
 
         <!-- K4: ТИРУЕМОЛ -->
-        <div class="card card-k4" style="--card-color: #ef4444;">
+        <div class="card card-k4 tint-red">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color:var(--accent-red);color:#fff;">К4</span><h2 class="card-title">Тируемол</h2></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--accent-4-white">К4</span><h2 class="card-title">Тируемол</h2></div>
                 <div class="card-stats">200u/кувш.<br><span class="big-green">2 = 400u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
                 <div class="component-box">
-                    <div class="comp-title">Масло 60u</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#22282B">Углерод</span> 20 + <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 20 + <span class="reagent" style="--reagent-color:#A76B1C">Сварочное топливо</span> 20</div>
+                    <div class="comp-title">Масло <span class="multiplier">x2</span> по 60u</div>
+                    <div class="comp-formula">= <span class="reagent r-uglerod">Углерод</span> 20 + <span class="reagent r-vodorod">Водород</span> 20 + <span class="reagent r-svarochnoe-toplivo">Сварочное топливо</span> 20</div>
                 </div>
                 <div class="component-box">
-                    <div class="comp-title">Ацетон 100u</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#A76B1C">Масло</span> 50 + <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 50 + <span class="reagent" style="--reagent-color:#A76B1C">Сварочное топливо</span> 50</div>
+                    <div class="comp-title">Ацетон <span class="multiplier">x2</span> по 100u</div>
+                    <div class="comp-formula">= <span class="reagent r-maslo">Масло</span> 50 + <span class="reagent r-kislorod">Кислород</span> 50 + <span class="reagent r-svarochnoe-toplivo">Сварочное топливо</span> 50</div>
                 </div>
                 <div class="component-box">
-                    <div class="comp-title">Полиакрилат натрия 60u</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#A1E1FF">Азот</span> 15 + <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 30 + <span class="reagent" style="--reagent-color:#A7B3D6">Натрий</span> 15</div>
+                    <div class="comp-title">Полиакрилат натрия <span class="multiplier">x2</span> по 60u</div>
+                    <div class="comp-formula">= <span class="reagent r-azot">Азот</span> 15 + <span class="reagent r-kislorod">Кислород</span> 30 + <span class="reagent r-natriy">Натрий</span> 15</div>
                 </div>
                 <div class="component-box">
-                    <div class="comp-title">Серная кислота 80u</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 20 + <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 40 + <span class="reagent" style="--reagent-color:#FFF385">Сера</span> 20</div>
+                    <div class="comp-title">Серная кислота <span class="multiplier">x2</span> по 60u</div>
+                    <div class="comp-formula">= <span class="reagent r-vodorod">Водород</span> 20 + <span class="reagent r-kislorod">Кислород</span> 40 + <span class="reagent r-sera">Сера</span> 20</div>
                 </div>
                 <div class="section-label">Синтез конечного продукта в кувшине 200u</div>
                 <div>
@@ -189,27 +237,45 @@
                 </div>
                 <div class="final-output">
                     <div class="final-title">2 = 400u</div>
-                    <div class="final-desc">Смешать в кувшине 100+50+50 = 200u. Повторить 2 раза для 400u.</div>
+                    <div class="final-desc">Смешать в кувшине 100+50+50 = 200u. Повторить 2 раза для 400u. Излишки (масло, серную кислоту, полиакрилат) убрать через ХимМастер до смешивания.</div>
                     <div class="dose-info">Доза: 10–15u</div>
                 </div>
             </div>
         </div>
 
         <!-- K5: САЛИЦИЛОВАЯ -->
-        <div class="card card-k5" style="--card-color: #f59e0b;">
+        <div class="card card-k5 tint-amber">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="color:var(--badge-text);">К5</span><h2 class="card-title">Салициловая кислота</h2></div>
-                <div class="card-stats">100u/менз.<br><span class="big-green">4 = 400u</span></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--bright-text">К5</span><h2 class="card-title">Салициловая кислота</h2></div>
+                <div class="card-stats">200u/кувш.<br><span class="big-green">2 = 400u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
-                <div class="component-box"><div class="comp-title">Серная кислота <span class="multiplier">x2</span> по 60u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 20 + <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 40 + <span class="reagent" style="--reagent-color:#FFF385">Сера</span> 20</div></div>
-                <div class="component-box"><div class="comp-title">Инапровалин <span class="multiplier">x3</span> по 90u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 30 + <span class="reagent" style="--reagent-color:#FFFFFF">Сахар</span> 30 + <span class="reagent" style="--reagent-color:#22282B">Углерод</span> 30</div></div>
-                <div class="component-box"><div class="comp-title">Транексамовая <span class="multiplier">x2</span> по 90u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#731024">Инапровалин</span> 30 + <span class="reagent" style="--reagent-color:#BF8C00">Серная</span> 30 + <span class="reagent" style="--reagent-color:#FFFFFF">Сахар</span> 30</div></div>
-                <div class="component-box"><div class="comp-title">Фторсерная кислота <span class="multiplier">x2</span> по 80u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 20 + <span class="reagent" style="--reagent-color:#C6C8CC">Калий</span> 20 + <span class="reagent" style="--reagent-color:#BA85CC">Фтор</span> 20 + <span class="reagent" style="--reagent-color:#BF8C00">Серная</span> 20</div></div>
-                <div class="component-box"><div class="comp-title">Гидроксид натрия по 100u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#c4e5ea">Гидроксид</span> 50 (<span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 25 + <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 25 <span class="hl-heat">&gt;310K</span>) + <span class="reagent" style="--reagent-color:#A7B3D6">Натрий</span> 50</div></div>
-                <div class="component-box"><div class="comp-title">Бикаридин 100u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#731024">Инапровалин</span> 50 + <span class="reagent" style="--reagent-color:#22282B">Углерод</span> 50</div></div>
-                <div class="section-label">Синтез конечного продукта</div>
+                <div class="component-box">
+                    <div class="comp-title">Серная кислота 100u</div>
+                    <div class="comp-formula">= <span class="reagent r-vodorod">Водород</span> 25 + <span class="reagent r-kislorod">Кислород</span> 50 + <span class="reagent r-sera">Сера</span> 25</div>
+                </div>
+                <div class="component-box">
+                    <div class="comp-title">Инапровалин 90u</div>
+                    <div class="comp-formula">= <span class="reagent r-kislorod">Кислород</span> 30 + <span class="reagent r-sakhar">Сахар</span> 30 + <span class="reagent r-uglerod">Углерод</span> 30</div>
+                </div>
+                <div class="component-box">
+                    <div class="comp-title">Транексамовая кислота 120u</div>
+                    <div class="comp-formula">= <span class="reagent r-inaprovalin">Инапровалин</span> 40 + <span class="reagent r-sernaya">Серная</span> 40 + <span class="reagent r-sakhar">Сахар</span> 40</div>
+                </div>
+                <div class="component-box">
+                    <div class="comp-title">Фторсерная кислота 100u</div>
+                    <div class="comp-formula">= <span class="reagent r-vodorod">Водород</span> 25 + <span class="reagent r-kaliy">Калий</span> 25 + <span class="reagent r-ftor">Фтор</span> 25 + <span class="reagent r-sernaya">Серная</span> 25</div>
+                </div>
+                <div class="component-box">
+                    <div class="comp-title">Гидроксид натрия 100u</div>
+                    <div class="comp-formula">= <span class="reagent r-gidroksid">Гидроксид</span> 50 (<span class="reagent r-kislorod">Кислород</span> 25 + <span class="reagent r-vodorod">Водород</span> 25 <span class="hl-heat">&gt;310K</span>) + <span class="reagent r-natriy">Натрий</span> 50</div>
+                </div>
+                <div class="component-box">
+                    <div class="comp-title">Бикаридин 100u</div>
+                    <div class="comp-formula">= <span class="reagent r-inaprovalin">Инапровалин</span> 50 + <span class="reagent r-uglerod">Углерод</span> 50</div>
+                </div>
+                <div class="section-label">Синтез конечного продукта (Мензурка | Бс. мензурка / кувшин)</div>
                 <div>
                     <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Транексамовая</div><div class="synth-qty">25u <span class="synth-sep">|</span> <span class="synth-jug">50u</span></div></div>
                     <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Фторсерная</div><div class="synth-qty">25u <span class="synth-sep">|</span> <span class="synth-jug">50u</span></div></div>
@@ -217,8 +283,12 @@
                     <div class="synth-step"><div class="synth-num">4</div><div class="synth-name">Бикаридин</div><div class="synth-qty">25u <span class="synth-sep">|</span> <span class="synth-jug">50u</span></div></div>
                     <div class="synth-step"><div class="synth-num">5</div><div class="synth-name">Нагреть</div><div class="synth-qty hl-heat">&gt;370K</div></div>
                 </div>
+                <div class="final-output final-output--cyan">
+                    <div class="final-title text-accent-2">Схема: кувшин → горячая мензурка <span class="multiplier">x2</span></div>
+                    <div class="final-desc text-main">Влить по 50u каждого компонента в кувшин (200u), затем переливать в нагретую мензурку (&gt;370K) порциями по 100u. Готовое слить в другой кувшин или ХимМастер.</div>
+                </div>
                 <div class="final-output">
-                    <div class="final-title">4 = 400u</div>
+                    <div class="final-title">2 = 400u</div>
                     <div class="final-desc">Лечит 6 удар/разрез/укол за ед. при ≥25 механ. урона (0.67 при меньшем). При ≥25u в крови наносит 2 урона за ед.</div>
                     <div class="dose-info">Доза: 20u • передоз 25u</div>
                 </div>
@@ -227,70 +297,93 @@
     </div>
 
     <!-- КАТЕГОРИЯ: ВИРУСЫ -->
-    <div class="category-header" id="cat-v" style="color: #10b981; border-bottom-color: #10b981;"><span class="cat-icon">☣</span> Вирусы</div>
+    <div class="category-header tone-emerald" id="cat-v"><span class="cat-icon">☣</span> Вирусы</div>
 
     <div class="grid-container">
-        <div class="card card-k5" style="--card-color: #f59e0b;">
+        <div class="card card-k5 tint-amber">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color:var(--accent-yellow);color:var(--badge-text);">В1</span><h2 class="card-title">Амбузол</h2></div>
-                <div class="card-stats">400u/кувш.<br><span class="big-green">1 = 400u</span></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--accent-5">В1</span><h2 class="card-title">Амбузол</h2></div>
+                <div class="card-stats">200u/кувш.<br><span class="big-green">2 = 400u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
-                <div class="component-box"><div class="comp-title">Диловен <span class="multiplier">x2</span> по 90u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#A1E1FF">Азот</span> 30 + <span class="reagent" style="--reagent-color:#C6C8CC">Калий</span> 30 + <span class="reagent" style="--reagent-color:#364266">Кремний</span> 30</div></div>
-                <div class="component-box"><div class="comp-title">Аммиак <span class="multiplier">x3</span> по 100u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 75 + <span class="reagent" style="--reagent-color:#A1E1FF">Азот</span> 25</div></div>
-                <div class="section-label">Синтез в кувшине 400u</div>
+                <div class="component-box">
+                    <div class="comp-title">Диловен 105u</div>
+                    <div class="comp-formula">= <span class="reagent r-azot">Азот</span> 35 + <span class="reagent r-kaliy">Калий</span> 35 + <span class="reagent r-kremniy">Кремний</span> 35</div>
+                </div>
+                <div class="component-box">
+                    <div class="comp-title">Аммиак 100u</div>
+                    <div class="comp-formula">= <span class="reagent r-vodorod">Водород</span> 75 + <span class="reagent r-azot">Азот</span> 25</div>
+                </div>
+                <div class="section-label">Синтез в кувшине 200u</div>
                 <div>
-                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Диловен</div><div class="synth-qty">100u</div></div>
-                    <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Аммиак</div><div class="synth-qty">100u</div></div>
-                    <div class="synth-step"><div class="synth-num">3</div><div class="synth-name">Кровь зомби</div><div class="synth-qty">200u</div></div>
+                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Диловен</div><div class="synth-qty">50u</div></div>
+                    <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Аммиак</div><div class="synth-qty">50u</div></div>
+                    <div class="synth-step"><div class="synth-num">3</div><div class="synth-name">Кровь зомби</div><div class="synth-qty">100u</div></div>
                 </div>
                 <div class="final-output">
-                    <div class="final-title">1 = 400u</div>
-                    <div class="final-desc">Останавливает зомби-вирус при ≥10u.</div>
+                    <div class="final-title">2 = 400u</div>
+                    <div class="final-desc">Останавливает зомби-вирус при ≥10u.<br><span class="note-small">Один кувшин = 200u. Повторить 2 раза.</span></div>
                     <div class="dose-info">Доза: 10u</div>
                 </div>
             </div>
         </div>
 
-        <div class="card card-k6" style="--card-color: #3b82f6;">
+        <div class="card card-k6 tint-blue">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color:#3b82f6;">В2</span><h2 class="card-title">Девирейт</h2></div>
-                <div class="card-stats">90u/менз.<br><span class="big-green">4 = 360u</span></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--blue">В2</span><h2 class="card-title">Девирейт</h2></div>
+                <div class="card-stats">90u/кувш.<br><span class="big-green">2 = 180u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
-                <div class="component-box"><div class="comp-title">Инапровалин <span class="multiplier">x2</span> по 90u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 30 + <span class="reagent" style="--reagent-color:#FFFFFF">Сахар</span> 30 + <span class="reagent" style="--reagent-color:#22282B">Углерод</span> 30</div></div>
-                <div class="component-box"><div class="comp-title">Иммурин <span class="multiplier">x2</span> по 90u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#731024">Инапровалин</span> 30 + <span class="reagent" style="--reagent-color:#FFFFFF">Сахар</span> 30 + <span class="reagent" style="--reagent-color:#434B4D">Железо</span> 30</div></div>
-                <div class="section-label">Синтез конечного продукта</div>
+                <div class="component-box">
+                    <div class="comp-title">Инапровалин 60u</div>
+                    <div class="comp-formula">= <span class="reagent r-kislorod">Кислород</span> 20 + <span class="reagent r-sakhar">Сахар</span> 20 + <span class="reagent r-uglerod">Углерод</span> 20</div>
+                </div>
+                <div class="component-box">
+                    <div class="comp-title">Иммурин 180u (в кувшине)</div>
+                    <div class="comp-formula">= <span class="reagent r-inaprovalin">Инапровалин</span> 60 + <span class="reagent r-sakhar">Сахар</span> 60 + <span class="reagent r-zhelezo">Железо</span> 60</div>
+                </div>
+                <div class="section-label">Синтез конечного продукта в кувшине</div>
                 <div>
-                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Медь + Иммурин</div><div class="synth-qty">45u + 90u <span style="font-size:10px;color:var(--text-muted);margin-left:4px;">(135u вход)</span></div></div>
+                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Медь + Иммурин</div><div class="synth-qty">45u + 90u <span class="note-small note-small--indent">(135u вход)</span></div></div>
+                    <div class="synth-step"><div class="synth-num">2</div><div class="synth-name text-highlight">Выход</div><div class="synth-qty"><span class="multiplier">x2</span> = 180u</div></div>
                 </div>
                 <div class="final-output">
-                    <div class="final-title">4 = 360u</div>
+                    <div class="final-title">2 = 180u</div>
                     <div class="final-desc">Снижает прогресс вирусного ×(−0.0333); 0.5 ед/сек; наносит 0.5 яда/тик.</div>
                     <div class="dose-info">Доза: 5–10u</div>
                 </div>
             </div>
         </div>
 
-        <div class="card card-k1" style="--card-color: #ec4899;">
+        <div class="card card-pink tint-pink">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color:#ec4899;">В3</span><h2 class="card-title">Космоцилин</h2></div>
-                <div class="card-stats">90u/менз.<br><span class="big-green">4 = 360u</span></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--pink">В3</span><h2 class="card-title">Космоцилин</h2></div>
+                <div class="card-stats">135u/кувш.<br><span class="big-green">3 = 405u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
-                <div class="component-box"><div class="comp-title">Инапровалин <span class="multiplier">x2</span> по 90u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 30 + <span class="reagent" style="--reagent-color:#FFFFFF">Сахар</span> 30 + <span class="reagent" style="--reagent-color:#22282B">Углерод</span> 30</div></div>
-                <div class="component-box"><div class="comp-title">Иммурин <span class="multiplier">x2</span> по 90u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#731024">Инапровалин</span> 30 + <span class="reagent" style="--reagent-color:#FFFFFF">Сахар</span> 30 + <span class="reagent" style="--reagent-color:#434B4D">Железо</span> 30</div></div>
-                <div class="component-box"><div class="comp-title">Диловен <span class="multiplier">x2</span> по 90u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#A1E1FF">Азот</span> 30 + <span class="reagent" style="--reagent-color:#C6C8CC">Калий</span> 30 + <span class="reagent" style="--reagent-color:#364266">Кремний</span> 30</div></div>
-                <div class="section-label">Синтез конечного продукта</div>
+                <div class="component-box">
+                    <div class="comp-title">Диловен <span class="multiplier">x2</span> по 135u</div>
+                    <div class="comp-formula">= <span class="reagent r-azot">Азот</span> 45 + <span class="reagent r-kaliy">Калий</span> 45 + <span class="reagent r-kremniy">Кремний</span> 45</div>
+                </div>
+                <div class="component-box">
+                    <div class="comp-title">Инапровалин 45u</div>
+                    <div class="comp-formula">= <span class="reagent r-kislorod">Кислород</span> 15 + <span class="reagent r-sakhar">Сахар</span> 15 + <span class="reagent r-uglerod">Углерод</span> 15</div>
+                </div>
+                <div class="component-box">
+                    <div class="comp-title">Иммурин 135u</div>
+                    <div class="comp-formula">= <span class="reagent r-inaprovalin">Инапровалин</span> 45 + <span class="reagent r-sakhar">Сахар</span> 45 + <span class="reagent r-zhelezo">Железо</span> 45</div>
+                </div>
+                <div class="section-label">Синтез конечного продукта в кувшине 135u</div>
                 <div>
-                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Диловен</div><div class="synth-qty">120u</div></div>
-                    <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Иммурин</div><div class="synth-qty">60u</div></div>
+                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Диловен</div><div class="synth-qty">90u</div></div>
+                    <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Иммурин</div><div class="synth-qty">45u</div></div>
+                    <div class="synth-step"><div class="synth-num">3</div><div class="synth-name text-highlight">Выход</div><div class="synth-qty"><span class="multiplier">x3</span> = 405u</div></div>
                 </div>
                 <div class="final-output">
-                    <div class="final-title">4 = 360u</div>
+                    <div class="final-title">3 = 405u</div>
                     <div class="final-desc">Снижает прогресс бактериального ×(−0.0333); иммунитет: скорость −0.00056, сила −0.00444 ≥1 сек.</div>
                     <div class="dose-info">Доза: 5–10u</div>
                 </div>
@@ -299,45 +392,51 @@
     </div>
 
     <!-- КАТЕГОРИЯ: СИТУАТИВНЫЕ -->
-    <div class="category-header" id="cat-s" style="color: #f59e0b; border-bottom-color: #f59e0b;"><span class="cat-icon">½</span> Ситуативные</div>
+    <div class="category-header tone-amber" id="cat-s"><span class="cat-icon">½</span> Ситуативные</div>
 
     <div class="grid-container">
-        <div class="card card-k5" style="--card-color: #f59e0b;">
+        <div class="card card-k5 tint-amber">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color:var(--accent-yellow);color:var(--badge-text);">С1</span><h2 class="card-title">Фалангимин</h2></div>
-                <div class="card-stats">90u/менз.<br><span class="big-green">4 = 360u</span></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--accent-5">С1</span><h2 class="card-title">Фалангимин</h2></div>
+                <div class="card-stats">180u/кувш.<br><span class="big-green">1 = 180u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
-                <div class="component-box"><div class="comp-title">Мутаген по 60u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#00FF04">Радий</span> 20 + <span class="reagent" style="--reagent-color:#A2FF00">Хлор</span> 20 + <span class="reagent" style="--reagent-color:#F5DA9A">Фосфор</span> 20</div></div>
-                <div class="component-box"><div class="comp-title">Хироналин по 60u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#364266">Кремний</span> 10 + <span class="reagent" style="--reagent-color:#C6C8CC">Калий</span> 10 + <span class="reagent" style="--reagent-color:#A1E1FF">Азот</span> 10 + <span class="reagent" style="--reagent-color:#00FF04">Радий</span> 30</div></div>
-                <div class="section-label">Синтез конечного продукта</div>
+                <div class="component-box">
+                    <div class="comp-title">Мутаген 60u</div>
+                    <div class="comp-formula">= <span class="reagent r-radiy">Радий</span> 20 + <span class="reagent r-khlor">Хлор</span> 20 + <span class="reagent r-fosfor">Фосфор</span> 20</div>
+                </div>
+                <div class="component-box">
+                    <div class="comp-title">Хироналин 60u</div>
+                    <div class="comp-formula">= <span class="reagent r-kremniy">Кремний</span> 10 + <span class="reagent r-kaliy">Калий</span> 10 + <span class="reagent r-azot">Азот</span> 10 + <span class="reagent r-radiy">Радий</span> 30</div>
+                </div>
+                <div class="section-label">Синтез конечного продукта в кувшине 180u</div>
                 <div>
-                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Мутаген</div><div class="synth-qty">30u</div></div>
-                    <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Хироналин</div><div class="synth-qty">30u</div></div>
-                    <div class="synth-step"><div class="synth-num">3</div><div class="synth-name">Этанол</div><div class="synth-qty">30u</div></div>
+                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Мутаген</div><div class="synth-qty">60u</div></div>
+                    <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Хироналин</div><div class="synth-qty">60u</div></div>
+                    <div class="synth-step"><div class="synth-num">3</div><div class="synth-name">Этанол</div><div class="synth-qty">60u</div></div>
                 </div>
                 <div class="final-output">
-                    <div class="final-title">4 = 360u</div>
-                    <div class="final-desc">Лечит 2 клеточные за ед., наносит 2 радиации за ед., удаляет ген смерти у растений.<br><span style="color:var(--accent-red);">▲ Радиацию гасим пентеновой (смесь в П2).</span></div>
+                    <div class="final-title">1 = 180u</div>
+                    <div class="final-desc">Лечит 2 клеточные за ед., наносит 2 радиации за ед., удаляет ген смерти у растений.<br><span class="text-accent-4">▲ Радиацию гасим пентеновой (смесь в П2).</span></div>
                     <div class="dose-info">Доза: 5-10u • передоза нет</div>
                 </div>
             </div>
         </div>
 
-        <div class="card card-k2" style="--card-color: #06b6d4;">
+        <div class="card card-k2 tint-cyan">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color:var(--accent-cyan);">С2</span><h2 class="card-title">Окулин</h2></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--accent-2">С2</span><h2 class="card-title">Окулин</h2></div>
                 <div class="card-stats">80u/менз.<br><span class="big-green">5 = 400u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
-                <div class="component-box"><div class="comp-title">Соль по 100u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#A7B3D6">Натрий</span> 50 + <span class="reagent" style="--reagent-color:#A2FF00">Хлор</span> 50 <span class="hl-heat">&gt;370K</span></div></div>
-                <div class="component-box"><div class="comp-title">Гидроксид <span class="multiplier">x2</span> по 100u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 50 + <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 50 <span class="hl-heat">&gt;310K</span></div></div>
+                <div class="component-box"><div class="comp-title">Соль по 100u</div><div class="comp-formula">= <span class="reagent r-natriy">Натрий</span> 50 + <span class="reagent r-khlor">Хлор</span> 50 <span class="hl-heat">&gt;370K</span></div></div>
+                <div class="component-box"><div class="comp-title">Гидроксид <span class="multiplier">x2</span> по 100u</div><div class="comp-formula">= <span class="reagent r-vodorod">Водород</span> 50 + <span class="reagent r-kislorod">Кислород</span> 50 <span class="hl-heat">&gt;310K</span></div></div>
                 <div class="section-label">Синтез конечного продукта</div>
                 <div>
-                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Соль</div><div class="synth-qty">20u <span style="font-size:10px;color:var(--text-muted);">(10+10)</span></div></div>
-                    <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Гидроксид</div><div class="synth-qty">40u <span style="font-size:10px;color:var(--text-muted);">(20+20)</span></div></div>
+                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Соль</div><div class="synth-qty">20u <span class="note-small">(10+10)</span></div></div>
+                    <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Гидроксид</div><div class="synth-qty">40u <span class="note-small">(20+20)</span></div></div>
                     <div class="synth-step"><div class="synth-num">3</div><div class="synth-name">Кровь</div><div class="synth-qty">20u</div></div>
                 </div>
                 <div class="final-output">
@@ -348,17 +447,17 @@
             </div>
         </div>
 
-        <div class="card card-k4" style="--card-color: #ef4444;">
+        <div class="card card-k4 tint-red">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color:var(--accent-red);">С3</span><h2 class="card-title">Морфин</h2></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--accent-4">С3</span><h2 class="card-title">Морфин</h2></div>
                 <div class="card-stats">80u/менз.<br><span class="big-green">3 = 240u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
-                <div class="component-box"><div class="comp-title">Фенол <span class="multiplier">x2</span> по 80u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 60 + <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 20 + <span class="reagent" style="--reagent-color:#22282B">Углерод</span> 40 <span class="hl-heat">&gt;310K; 120u вход → 80u выход</span></div></div>
+                <div class="component-box"><div class="comp-title">Фенол <span class="multiplier">x2</span> по 80u</div><div class="comp-formula">= <span class="reagent r-vodorod">Водород</span> 60 + <span class="reagent r-kislorod">Кислород</span> 20 + <span class="reagent r-uglerod">Углерод</span> 40 <span class="hl-heat">&gt;310K; 120u вход → 80u выход</span></div></div>
                 <div class="section-label">Синтез конечного продукта</div>
                 <div>
-                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Фенол</div><div class="synth-qty">40u <span style="font-size:10px;color:var(--text-muted);">(30+10)</span></div></div>
+                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Фенол</div><div class="synth-qty">40u <span class="note-small">(30+10)</span></div></div>
                     <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Азот</div><div class="synth-qty">20u</div></div>
                     <div class="synth-step"><div class="synth-num">3</div><div class="synth-name">Кислород</div><div class="synth-qty">20u</div></div>
                 </div>
@@ -372,21 +471,21 @@
     </div>
 
     <!-- КАТЕГОРИЯ: РАЗНОЕ -->
-    <div class="category-header" id="cat-r" style="color: #8b949e; border-bottom-color: #8b949e;"><span class="cat-icon">♻</span> Разное</div>
+    <div class="category-header tone-gray" id="cat-r"><span class="cat-icon">♻</span> Разное</div>
 
     <div class="grid-container">
         
         <!-- ПЛАСТИК -->
-        <div class="card card-k2" style="--card-color: #a7b3d6;">
+        <div class="card card-k2 tint-steel">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color:var(--accent-cyan);">Р1</span><h2 class="card-title">Пластик</h2></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--accent-2">Р1</span><h2 class="card-title">Пластик</h2></div>
                 <div class="card-stats"><span class="big-green">10 пластика</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
-                <div class="component-box"><div class="comp-title">Масло по 90u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#A76B1C">Сварочное топливо</span> 30 + <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 30 + <span class="reagent" style="--reagent-color:#22282B">Углерод</span> 30</div></div>
-                <div class="component-box"><div class="comp-title">Серная кислота по 30u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 10 + <span class="reagent" style="--reagent-color:#FFF385">Сера</span> 10 + <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 20</div></div>
-                <div class="component-box"><div class="comp-title">Пепел по 30u</div><div class="comp-formula">= Сжигание <span class="reagent" style="--reagent-color:#A76B1C">масла</span></div></div>
+                <div class="component-box"><div class="comp-title">Масло по 90u</div><div class="comp-formula">= <span class="reagent r-svarochnoe-toplivo">Сварочное топливо</span> 30 + <span class="reagent r-vodorod">Водород</span> 30 + <span class="reagent r-uglerod">Углерод</span> 30</div></div>
+                <div class="component-box"><div class="comp-title">Серная кислота по 30u</div><div class="comp-formula">= <span class="reagent r-vodorod">Водород</span> 10 + <span class="reagent r-sera">Сера</span> 10 + <span class="reagent r-kislorod">Кислород</span> 20</div></div>
+                <div class="component-box"><div class="comp-title">Пепел по 30u</div><div class="comp-formula">= Сжигание <span class="reagent r-maslo">масла</span></div></div>
                 <div class="section-label">Синтез — 10 ШТУК</div>
                 <div>
                     <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Масло</div><div class="synth-qty">50u</div></div>
@@ -395,22 +494,22 @@
                     <div class="synth-step"><div class="synth-num">4</div><div class="synth-name">Нагреть</div><div class="synth-qty hl-heat">&gt;374K — 10 пластика</div></div>
                 </div>
                 <div class="final-output">
-                    <div class="final-desc">Материал для крафта.<br><span style="color:var(--highlight-green);">Выход: 10 пластика за варку</span><br><span style="color:var(--accent-red);">▲ Пепел добывается сжиганием масла.</span></div>
+                    <div class="final-desc">Материал для крафта.<br><span class="text-highlight">Выход: 10 пластика за варку</span><br><span class="text-accent-4">▲ Пепел добывается сжиганием масла.</span></div>
                 </div>
             </div>
         </div>
 
         <!-- ЭТИЛРЕДОКСРАЗИН -->
-        <div class="card card-k2" style="--card-color: #00bfff;">
+        <div class="card card-sky tint-sky">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color: #00bfff; color: #000;">Р2</span><h2 class="card-title">Этилредоксразин</h2></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--sky">Р2</span><h2 class="card-title">Этилредоксразин</h2></div>
                 <div class="card-stats">90u/менз.<br><span class="big-green">1 = 90u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
                 <div class="component-box">
                     <div class="comp-title">Диловен 30u</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#A1E1FF">Азот</span> 10 + <span class="reagent" style="--reagent-color:#C6C8CC">Калий</span> 10 + <span class="reagent" style="--reagent-color:#364266">Кремний</span> 10</div>
+                    <div class="comp-formula">= <span class="reagent r-azot">Азот</span> 10 + <span class="reagent r-kaliy">Калий</span> 10 + <span class="reagent r-kremniy">Кремний</span> 10</div>
                 </div>
                 <div class="section-label">Синтез конечного продукта</div>
                 <div>
@@ -429,38 +528,38 @@
         </div>
 
         <!-- НЕСТАБИЛЬНЫЙ МУТАГЕН -->
-        <div class="card card-k5" style="--card-color: #00FF04;">
+        <div class="card card-k5 tint-neon-green">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color:var(--accent-yellow);color:var(--badge-text);">Р3</span><h2 class="card-title">Нестабильный мутаген</h2></div>
-                <div class="card-stats">30u/менз.<br><span class="big-green">3 = 90u</span></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--accent-5">Р3</span><h2 class="card-title">Нестабильный мутаген</h2></div>
+                <div class="card-stats">90u/менз.<br><span class="big-green">1 = 90u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Синтез конечного продукта</div>
-                <div class="component-box" style="margin-bottom:8px;">
-                    <div class="comp-title">Мутаген <span class="multiplier">x3</span> (по 30u)</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#00FF04">Радий</span> 10 + <span class="reagent" style="--reagent-color:#A2FF00">Хлор</span> 10 + <span class="reagent" style="--reagent-color:#F5DA9A">Фосфор</span> 10</div>
+                <div class="component-box">
+                    <div class="comp-title">Мутаген 90u</div>
+                    <div class="comp-formula">= <span class="reagent r-radiy">Радий</span> 30 + <span class="reagent r-khlor">Хлор</span> 30 + <span class="reagent r-fosfor">Фосфор</span> 30</div>
                 </div>
                 <div>
-                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Радий</div><div class="synth-qty">10u <span style="font-size:10px;color:var(--text-muted);">(5+5)</span></div></div>
-                    <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Хлор</div><div class="synth-qty">10u <span style="font-size:10px;color:var(--text-muted);">(5+5)</span></div></div>
-                    <div class="synth-step"><div class="synth-num">3</div><div class="synth-name">Фосфор</div><div class="synth-qty">10u <span style="font-size:10px;color:var(--text-muted);">(5+5)</span></div></div>
+                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Радий</div><div class="synth-qty">30u</div></div>
+                    <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Хлор</div><div class="synth-qty">30u</div></div>
+                    <div class="synth-step"><div class="synth-num">3</div><div class="synth-name">Фосфор</div><div class="synth-qty">30u</div></div>
                 </div>
                 <div class="final-output">
-                    <div class="final-title">3 = 90u</div>
-                    <div class="final-desc">Компонент фаланги. Для ботаника — мутагенез растений.<br><span style="color:var(--accent-red);">Не для введения.</span></div>
+                    <div class="final-title">1 = 90u</div>
+                    <div class="final-desc">Компонент фаланги. Для ботаника — мутагенез растений.<br><span class="text-accent-4">Не для введения.</span></div>
                 </div>
             </div>
         </div>
 
         <!-- КОСМИЧЕСКИЙ ОЧИСТИТЕЛЬ -->
-        <div class="card card-k2" style="--card-color: #06b6d4;">
+        <div class="card card-k2 tint-cyan">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color:var(--accent-cyan);">Р4</span><h2 class="card-title">Космический очиститель</h2></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--accent-2">Р4</span><h2 class="card-title">Космический очиститель</h2></div>
                 <div class="card-stats">80u/менз.<br><span class="big-green">5 = 400u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
-                <div class="component-box"><div class="comp-title">Аммиак <span class="multiplier">x2</span> по 100u</div><div class="comp-formula">= <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 75 + <span class="reagent" style="--reagent-color:#A1E1FF">Азот</span> 25</div></div>
+                <div class="component-box"><div class="comp-title">Аммиак <span class="multiplier">x2</span> по 100u</div><div class="comp-formula">= <span class="reagent r-vodorod">Водород</span> 75 + <span class="reagent r-azot">Азот</span> 25</div></div>
                 <div class="section-label">Синтез конечного продукта</div>
                 <div>
                     <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Вода</div><div class="synth-qty">40u</div></div>
@@ -468,14 +567,43 @@
                 </div>
                 <div class="final-output">
                     <div class="final-title">5 = 400u</div>
-                    <div class="final-desc">Очищает пол от граффити, лужи. Спрей / пена.<br><span style="color:var(--accent-red);">Не для введения — для уборщика.</span></div>
+                    <div class="final-desc">Очищает пол от граффити, лужи. Спрей / пена.<br><span class="text-accent-4">Не для введения — для уборщика.</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- КОСМОСМАЗКА -->
+        <div class="card card-blue tint-blue">
+            <div class="card-header">
+                <div class="card-title-wrapper"><span class="k-badge k-badge--blue">Р5</span><h2 class="card-title">Космосмазка</h2></div>
+                <div class="card-stats">90u/менз. | 600u/БС<br><span class="big-green">90u | 600u</span></div>
+            </div>
+            <div class="card-content">
+                <div class="section-label">Промежуточные компоненты</div>
+                <div class="component-box">
+                    <div class="comp-title">Силицид железа (ферсилицит) 30u <span class="synth-sep">|</span> <span class="synth-jug">200u</span></div>
+                    <div class="comp-formula">= <span class="reagent r-zhelezo">Железо</span> 15 <span class="synth-sep">|</span> <span class="synth-jug">100</span> + <span class="reagent r-kremniy">Кремний</span> 15 <span class="synth-sep">|</span> <span class="synth-jug">100</span> <span class="hl-heat">&gt;310K</span></div>
+                </div>
+                <div class="section-label">Синтез конечного продукта (Мензурка | Бс. мензурка)</div>
+                <div>
+                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Силицид железа</div><div class="synth-qty">30u <span class="synth-sep">|</span> <span class="synth-jug">200u</span></div></div>
+                    <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Вода <span class="note-small">(из раковины/бака)</span></div><div class="synth-qty">30u <span class="synth-sep">|</span> <span class="synth-jug">200u</span></div></div>
+                    <div class="synth-step"><div class="synth-num">3</div><div class="synth-name">Кислород</div><div class="synth-qty">30u <span class="synth-sep">|</span> <span class="synth-jug">200u</span></div></div>
+                </div>
+                <div class="final-output">
+                    <div class="final-title">90u (менз.) | 600u (БС-менз.)</div>
+                    <div class="final-desc">
+                        Ускоряет работу фабрикаторов при смазке (полезно для РНД и СБ).
+                        <br><span class="note-small">Для БС-мензурки (1000u) и энергораздатчика: 100 железа + 100 кремния + 200 кислорода.</span>
+                    </div>
+                    <div class="dose-info">Применение: смазать фабрикатор</div>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- КАТЕГОРИЯ: НАРКОТИКИ И СТИМУЛЯТОРЫ -->
-    <div class="category-header" id="cat-combat" style="color: ##846843; border-bottom-color: ##846843;"><span class="nav-icon" style="color: ##846843; display: inline-flex; align-items: center; justify-content: center; margin-right: 8px; font-size: 16px;">&#x1F48A;&#xFE0E;</span> Наркотики и стимуляторы</div>
+    <div class="category-header tone-brown" id="cat-combat"><span class="nav-icon nav-icon--emoji">&#x1F48A;&#xFE0E;</span> Наркотики и стимуляторы</div>
 
     <div class="legal-warning">
         <b>⚠ Статья 43Х КЗ</b>
@@ -485,20 +613,20 @@
     <div class="grid-container">
 
         <!-- Б1: ЭФЕДРИН -->
-        <div class="card card-k5" style="--card-color: #f59e0b;">
+        <div class="card card-k5 tint-amber">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color: var(--accent-yellow); color: var(--badge-text);">Б1</span><h2 class="card-title">Эфедрин</h2></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--accent-5">Б1</span><h2 class="card-title">Эфедрин</h2></div>
                 <div class="card-stats">100u партия<br><span class="big-green">1 = 100u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
                 <div class="component-box">
-                    <div class="comp-title">Масло 90u</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#A76B1C">Сварочное топливо</span> 30 + <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 30 + <span class="reagent" style="--reagent-color:#22282B">Углерод</span> 30</div>
+                    <div class="comp-title">Масло 30u</div>
+                    <div class="comp-formula">= <span class="reagent r-svarochnoe-toplivo">Сварочное топливо</span> 10 + <span class="reagent r-vodorod">Водород</span> 10 + <span class="reagent r-uglerod">Углерод</span> 10</div>
                 </div>
                 <div class="component-box">
-                    <div class="comp-title">Диэтиламин 80u</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 30 + <span class="reagent" style="--reagent-color:#A1E1FF">Азот</span> 10 + <span class="reagent" style="--reagent-color:#d4d4d4">Этанол</span> 40</div>
+                    <div class="comp-title">Диэтиламин 40u</div>
+                    <div class="comp-formula">= <span class="reagent r-vodorod">Водород</span> 15 + <span class="reagent r-azot">Азот</span> 5 + <span class="reagent r-etanol">Этанол</span> 20</div>
                 </div>
                 <div class="section-label">Синтез конечного продукта</div>
                 <div>
@@ -512,8 +640,8 @@
                     <div class="final-desc">
                         Скорость ×1.25 (4 сек/ед) · −1 сек оглушения/нокаута в секунду · избавляет от нарколепсии (10 мин при ≥30u) · −20 сек сонливости за ед. · при ≥20u: 4 яда + 4 удушья/ед.
                         <br><br>
-                        <b style="color: var(--accent-cyan);">Не складывается.</b> Нарколептикам — 30u каждые 10 минут.
-                        <br><span style="color: var(--accent-red);">⚠ Статья 43Х КЗ — производство карается тюремным сроком.</span>
+                        <b class="text-accent-2">Не складывается.</b> Нарколептикам — 30u каждые 10 минут.
+                        <br><span class="text-accent-4">⚠ Статья 43Х КЗ — производство карается тюремным сроком.</span>
                     </div>
                     <div class="dose-info">Доза: 10–20u</div>
                 </div>
@@ -521,16 +649,16 @@
         </div>
 
         <!-- Б2: МЕТАМФЕТАМИН -->
-        <div class="card card-k2" style="--card-color: #06b6d4;">
+        <div class="card card-blue tint-cyan">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color: #3b82f6;">Б2</span><h2 class="card-title">Метамфетамин</h2></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--blue">Б2</span><h2 class="card-title">Метамфетамин</h2></div>
                 <div class="card-stats">100u партия<br><span class="big-green">1 = 100u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
                 <div class="component-box">
                     <div class="comp-title">Эфедрин 100u</div>
-                    <div class="comp-formula">= 1 мензурка по рецепту Б1 (<span class="reagent" style="--reagent-color:#A76B1C">Масло</span> 25 + <span class="reagent" style="--reagent-color:#d4d4d4">Диэтиламин</span> 25 + <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 25 + <span class="reagent" style="--reagent-color:#FFFFFF">Сахар</span> 25)</div>
+                    <div class="comp-formula">= 1 мензурка по рецепту Б1 (<span class="reagent r-maslo">Масло</span> 25 + <span class="reagent r-dietilamin">Диэтиламин</span> 25 + <span class="reagent r-vodorod">Водород</span> 25 + <span class="reagent r-sakhar">Сахар</span> 25)</div>
                 </div>
                 <div class="section-label">Синтез конечного продукта (>370K)</div>
                 <div>
@@ -545,8 +673,8 @@
                     <div class="final-desc">
                         Постоянно наносит <b>1.5 яда/ед</b> · скорость ×1.35 (4 сек/ед) · −3 сек оглушения/нокаута (заковать невозможно) · избавляет от нарколепсии (10 мин при ≥30u) · −20 сек сонливости за ед. · при ≥30u: 4 яда + 4 удушья/ед.
                         <br><br>
-                        <b style="color: var(--accent-cyan);">Не складывается.</b> Нарколептикам — 30u каждые 10 минут.
-                        <br><span style="color: var(--accent-red);">⚠ Статья 43Х КЗ — производство карается тюремным сроком.</span>
+                        <b class="text-accent-2">Не складывается.</b> Нарколептикам — 30u каждые 10 минут.
+                        <br><span class="text-accent-4">⚠ Статья 43Х КЗ — производство карается тюремным сроком.</span>
                     </div>
                     <div class="dose-info">Доза: 15–30u</div>
                 </div>
@@ -554,55 +682,23 @@
         </div>
 
         <!-- Б3: АРАНЕСП -->
-        <div class="card card-k1" style="--card-color: #a855f7;">
+        <div class="card card-purple tint-purple">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color: #a855f7; color: #fff;">Б3</span><h2 class="card-title">Аранесп</h2></div>
-                <div class="card-stats">30u/цикл<br><span class="big-green">3 цикла = 90u</span></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--purple">Б3</span><h2 class="card-title">Аранесп</h2></div>
+                <div class="card-stats">рецепт закрыт<br><span class="big-green">—</span></div>
             </div>
             <div class="card-content">
-                <div class="section-label">1. Метамфетамин — 100u</div>
-                <div class="component-box">
-                    <div class="comp-title">Эфедрин 25u</div>
-                    <div class="comp-formula">= 1 мензурка по рецепту Б2 (<span class="reagent" style="--reagent-color:#A76B1C">Масло</span> 25 + <span class="reagent" style="--reagent-color:#d4d4d4">Диэтиламин</span> 25 + <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 25 + <span class="reagent" style="--reagent-color:#FFFFFF">Сахар</span> 25)</div>
-                </div>
-                <div class="component-box">
-                    <div class="comp-title">Варка метамфетамина</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#ffcc66">Эфедрин</span> 25 + <span class="reagent" style="--reagent-color:#9400D3">Йод</span> 25 + <span class="reagent" style="--reagent-color:#F5DA9A">Фосфор</span> 25 + <span class="reagent" style="--reagent-color:#22282B">Углерод</span> 25 → 100u <span class="hl-heat">&gt;370K</span></div>
-                </div>
-                <div class="section-label">2. Эпинефрин — x2 по 80u</div>
-                <div class="component-box">
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#A76B1C">Сварочное топливо</span> 15 + <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 5 + <span class="reagent" style="--reagent-color:#22282B">Углерод</span> 5 → 25u масла</div>
-                </div>
-                <div class="component-box">
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#A76B1C">Масло</span> 25u + <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 10 + <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 25 + <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 15 + <span class="reagent" style="--reagent-color:#22282B">Углерод</span> 10 + <span class="reagent" style="--reagent-color:#A2FF00">Хлор</span> 20 → 80u <span class="reagent" style="--reagent-color:#ffaacc">эпинефрина</span> <span class="hl-heat">&gt;370K</span></div>
-                </div>
-                <div class="section-label">3. Дифенгидрамин — x2 по 60u</div>
-                <div class="component-box">
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 30 + <span class="reagent" style="--reagent-color:#A1E1FF">Азот</span> 10 + <span class="reagent" style="--reagent-color:#d4d4d4">Этанол</span> 40 → 80u</div>
-                </div>
-                <div class="component-box">
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#A76B1C">Сварочное топливо</span> 30 + <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 30 + <span class="reagent" style="--reagent-color:#22282B">Углерод</span> 30 → 90u</div>
-                </div>
-                <div class="component-box">
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#A7B3D6">Натрий</span> 10 + <span class="reagent" style="--reagent-color:#A2FF00">Хлор</span> 10 → 20u <span class="hl-heat">&gt;370K</span></div>
-                </div>
-                <div class="component-box">
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#d4d4d4">Диэтиламин</span> 20u + <span class="reagent" style="--reagent-color:#A76B1C">Масло</span> 20u + <span class="reagent" style="--reagent-color:#E0E0E0">Соль</span> 20u + <span class="reagent" style="--reagent-color:#22282B">Углерод</span> 20u + <span class="reagent" style="--reagent-color:#d4d4d4">Этанол</span> 20u <span class="hl-heat">&gt;377.59K, &lt;520K</span></div>
-                </div>
-                <div class="section-label">4. Синтез конечного продукта — x3 (по 30u)</div>
-                <div>
-                    <div class="synth-step"><div class="synth-num">1</div><div class="synth-name">Метамфетамин</div><div class="synth-qty">30u</div></div>
-                    <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Эпинефрин</div><div class="synth-qty">30u</div></div>
-                    <div class="synth-step"><div class="synth-num">3</div><div class="synth-name">Дифенгидрамин</div><div class="synth-qty">30u</div></div>
-                    <div class="synth-step"><div class="synth-num">4</div><div class="synth-name" style="color:var(--highlight-green);">Выход</div><div class="synth-qty">30u за цикл</div></div>
+                <div class="final-output final-output--cyan">
+                    <div class="final-title text-accent-2">Рецепт закрыт</div>
+                    <div class="final-desc text-main">Требует доработки от тех, кто умеет его варить. Метамфетамин склонен взрываться.</div>
                 </div>
                 <div class="final-output">
-                    <div class="final-title">3 = 90u (вход 270u)</div>
+                    <div class="final-title">Эффект</div>
                     <div class="final-desc">
                         +20 стамины/тик · иммунитет к замедлению от урона (10 сек/ед) · скорость ×1.25 (4 сек/ед) · −2 сек оглушения/нокаута · лечит 2 мех / 0.5 термич / 0.5 электр / 0.5 обмор / 0.5 радиации за ед. · наносит 0.5 яда + 0.5 удушья за ед.
                         <br><br>
-                        <b style="color: var(--accent-cyan);">Варится крайне дорого</b> — соотношение вход:выход ≈ 13:1.
-                        <br><span style="color: var(--accent-red);">⚠ Статья 43Х КЗ — производство карается тюремным сроком.</span>
+                        <b class="text-accent-2">Варится крайне дорого</b> — соотношение вход:выход ≈ 13:1.
+                        <br><span class="text-accent-4">⚠ Статья 43Х КЗ — производство карается тюремным сроком.</span>
                     </div>
                     <div class="dose-info">Доза: 30u</div>
                 </div>
@@ -610,24 +706,24 @@
         </div>
 
         <!-- Б4: ПАКС -->
-        <div class="card card-k1" style="--card-color: #ec4899;">
+        <div class="card card-pink tint-pink">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color: #ec4899;">Б4</span><h2 class="card-title">Пакс</h2></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--pink">Б4</span><h2 class="card-title">Пакс</h2></div>
                 <div class="card-stats">90u партия<br><span class="big-green">1 = 90u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
                 <div class="component-box">
-                    <div class="comp-title">Синаптизин 90u</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#c0c8ff">Литий</span> 30 + <span class="reagent" style="--reagent-color:#FFFFFF">Сахар</span> 30 + <span class="reagent" style="--reagent-color:#75B1F0">Вода</span> 30 → 90u</div>
+                    <div class="comp-title">Синаптизин 30u</div>
+                    <div class="comp-formula">= <span class="reagent r-litiy">Литий</span> 10 + <span class="reagent r-sakhar">Сахар</span> 10 + <span class="reagent r-voda">Вода</span> 10</div>
                 </div>
                 <div class="component-box">
-                    <div class="comp-title">Диловен 90u</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#A1E1FF">Азот</span> 30 + <span class="reagent" style="--reagent-color:#C6C8CC">Калий</span> 30 + <span class="reagent" style="--reagent-color:#364266">Кремний</span> 30 → 90u</div>
+                    <div class="comp-title">Диловен 15u</div>
+                    <div class="comp-formula">= <span class="reagent r-azot">Азот</span> 5 + <span class="reagent r-kaliy">Калий</span> 5 + <span class="reagent r-kremniy">Кремний</span> 5</div>
                 </div>
                 <div class="component-box">
-                    <div class="comp-title">Токсин майндбрейкер 90u</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 30 + <span class="reagent" style="--reagent-color:#364266">Кремний</span> 30 + <span class="reagent" style="--reagent-color:#a8c8e0">Диловен</span> 30 → 90u</div>
+                    <div class="comp-title">Токсин майндбрейкер 45u</div>
+                    <div class="comp-formula">= <span class="reagent r-vodorod">Водород</span> 15 + <span class="reagent r-kremniy">Кремний</span> 15 + <span class="reagent r-diloven">Диловен</span> 15 <span class="hl-heat">&gt;370K</span></div>
                 </div>
                 <div class="section-label">Синтез конечного продукта</div>
                 <div>
@@ -640,7 +736,7 @@
                     <div class="final-desc">
                         При введении делает жертву <b>пацифистом</b> (не может наносить урон живым существам любыми способами) на <b>4 секунды за единицу</b>.
                         <br><br>
-                        <b style="color: var(--accent-cyan);">10u</b> ≈ 40 сек · <b style="color: var(--accent-cyan);">22u</b> ≈ 88 сек.
+                        <b class="text-accent-2">10u</b> ≈ 40 сек · <b class="text-accent-2">22u</b> ≈ 88 сек.
                     </div>
                     <div class="dose-info">Доза: 10–22u</div>
                 </div>
@@ -648,20 +744,20 @@
         </div>
 
         <!-- Б5: ХЛОРАЛГИДРАТ -->
-        <div class="card card-k2" style="--card-color: #06b6d4;">
+        <div class="card card-k2 tint-cyan">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color: var(--accent-cyan);">Б5</span><h2 class="card-title">Хлоралгидрат</h2></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--accent-2">Б5</span><h2 class="card-title">Хлоралгидрат</h2></div>
                 <div class="card-stats">20u/менз.<br><span class="big-green">×5 = 100u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Синтез конечного продукта (20u за раз)</div>
                 <div class="component-box">
                     <div class="comp-title">Вход (100u)</div>
-                    <div class="comp-formula"><span class="reagent" style="--reagent-color:#75B1F0">Вода</span> 20 + <span class="reagent" style="--reagent-color:#d4d4d4">Этанол</span> 20 + <span class="reagent" style="--reagent-color:#A2FF00">Хлор</span> 60</div>
+                    <div class="comp-formula"><span class="reagent r-voda">Вода</span> 20 + <span class="reagent r-etanol">Этанол</span> 20 + <span class="reagent r-khlor">Хлор</span> 60</div>
                 </div>
                 <div class="component-box">
                     <div class="comp-title">Выход</div>
-                    <div class="comp-formula"><b style="color: var(--highlight-green);">20u хлоралгидрата</b> <span style="color:var(--text-muted);">(крадут пятую часть)</span></div>
+                    <div class="comp-formula"><b class="text-highlight">20u хлоралгидрата</b> <span class="text-muted">(крадут пятую часть)</span></div>
                 </div>
                 <div class="section-label">Повтор для партии</div>
                 <div>
@@ -674,7 +770,7 @@
                     <div class="final-desc">
                         Сонливость <b>8 сек/ед</b> · скорость ×0.65 (4 сек/ед) · при ≥20u: 3 яда/ед.
                         <br><br>
-                        <b style="color: var(--accent-cyan);">Снотворное:</b> цель засыпает через несколько секунд, а не мгновенно (в отличие от ноктюрина).
+                        <b class="text-accent-2">Снотворное:</b> цель засыпает через несколько секунд, а не мгновенно (в отличие от ноктюрина).
                     </div>
                     <div class="dose-info">Доза: 5–15u</div>
                 </div>
@@ -683,7 +779,7 @@
     </div>
 
     <!-- КАТЕГОРИЯ: БОМБЫ -->
-    <div class="category-header" id="cat-pyro" style="color: #ef4444; border-bottom-color: #ef4444;"><span class="nav-icon" style="color: #ef4444;">✹</span> Бомбы !!ВАРКА И ХРАНЕНИЕ СУГУБО В КРИОСТАЗИСНЫХ МЕНЗУРКАХ!!</div>
+    <div class="category-header tone-red" id="cat-pyro"><span class="cat-icon">✹</span> Бомбы !!ВАРКА И ХРАНЕНИЕ СУГУБО В КРИОСТАЗИСНЫХ МЕНЗУРКАХ!!</div>
 
     <div class="legal-warning">
         <b>⚠ Статья 43Х КЗ</b>
@@ -693,16 +789,16 @@
     <div class="grid-container">
 
         <!-- ЭМИ-ВЗРЫВ -->
-        <div class="card card-k2" style="--card-color: #7c3aed;">
+        <div class="card card-violet tint-violet">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color: #7c3aed; color: #fff;">Э</span><h2 class="card-title">ЭМИ-взрыв</h2></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--violet">Э</span><h2 class="card-title">ЭМИ-взрыв</h2></div>
                 <div class="card-stats">криомензурка 60u<br><span class="big-green">30u = макс.</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Состав (1:1:1)</div>
                 <div class="component-box">
                     <div class="comp-title">Рецепт 30u — максимальная мощность</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#C0C0C0">Алюминий</span> 10 + <span class="reagent" style="--reagent-color:#434B4D">Железо</span> 10 + <span class="reagent" style="--reagent-color:#7FFF7F">Уран</span> 10</div>
+                    <div class="comp-formula">= <span class="reagent r-alyuminiy">Алюминий</span> 10 + <span class="reagent r-zhelezo">Железо</span> 10 + <span class="reagent r-uran">Уран</span> 10</div>
                 </div>
                 <div class="section-label">Мощность</div>
                 <div>
@@ -715,23 +811,23 @@
                     <div class="final-desc">
                         Криомензурка (60u) — препараты <b>не смешиваются</b>, поэтому 30u готового ЭМИ можно хранить рядом с 30u другого.
                         <br><br>
-                        <b style="color: var(--accent-cyan);">Через шприцемёт:</b> заряди крио-шприц (15u) и выстрели в цель — взрыв будет происходить <b>каждый тик</b> смешивания химикатов в организме. Урон свет/звук (ослепление + глухота).
+                        <b class="text-accent-2">Через шприцемёт:</b> заряди крио-шприц (15u) и выстрели в цель — взрыв будет происходить <b>каждый тик</b> смешивания химикатов в организме. Урон свет/звук (ослепление + глухота).
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- СВЕТОШУМОВОЙ ВЗРЫВ -->
-        <div class="card card-k5" style="--card-color: #f59e0b;">
+        <div class="card card-k5 tint-amber">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color: var(--accent-yellow); color: var(--badge-text);">С</span><h2 class="card-title">Светошумовой взрыв</h2></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--accent-5">С</span><h2 class="card-title">Светошумовой взрыв</h2></div>
                 <div class="card-stats">криомензурка 60u<br><span class="big-green">30u = макс.</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Состав (1:1:1)</div>
                 <div class="component-box">
                     <div class="comp-title">Рецепт 30u — максимальная мощность</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#C0C0C0">Алюминий</span> 10 + <span class="reagent" style="--reagent-color:#C6C8CC">Калий</span> 10 + <span class="reagent" style="--reagent-color:#FFF385">Сера</span> 10</div>
+                    <div class="comp-formula">= <span class="reagent r-alyuminiy">Алюминий</span> 10 + <span class="reagent r-kaliy">Калий</span> 10 + <span class="reagent r-sera">Сера</span> 10</div>
                 </div>
                 <div class="section-label">Мощность</div>
                 <div>
@@ -744,32 +840,32 @@
                     <div class="final-desc">
                         Криомензурка (60u) — препараты <b>не смешиваются</b>, можно хранить рядом с другими реагентами.
                         <br><br>
-                        <b style="color: var(--accent-cyan);">Через шприцемёт:</b> заряди крио-шприц (15u) и выстрели в цель — взрыв будет происходить <b>каждый тик</b> смешивания химикатов в организме. Урон свет/звук (ослепление + глухота).
+                        <b class="text-accent-2">Через шприцемёт:</b> заряди крио-шприц (15u) и выстрели в цель — взрыв будет происходить <b>каждый тик</b> смешивания химикатов в организме. Урон свет/звук (ослепление + глухота).
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- CLF3 -->
-        <div class="card card-k3" style="--card-color: #a2ff00;">
+        <div class="card card-chartreuse tint-chartreuse">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color: #a2ff00; color: #000;">Ф</span><h2 class="card-title">Фтор-хлоровая бомба (CLF3)</h2></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--chartreuse">Ф</span><h2 class="card-title">Фтор-хлоровая бомба (CLF3)</h2></div>
                 <div class="card-stats">100u партия<br><span class="big-green">1 = 100u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Синтез конечного продукта</div>
                 <div class="component-box">
                     <div class="comp-title">Вход (100u)</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#BA85CC">Фтор</span> 75 + <span class="reagent" style="--reagent-color:#A2FF00">Хлор</span> 25 <span class="hl-heat">&gt;370K</span></div>
+                    <div class="comp-formula">= <span class="reagent r-ftor">Фтор</span> 75 + <span class="reagent r-khlor">Хлор</span> 25 <span class="hl-heat">&gt;370K</span></div>
                 </div>
-                <div class="final-output" style="border-color: var(--accent-red);">
-                    <div class="final-title" style="color: var(--accent-red);">Смертельно опасно</div>
+                <div class="final-output final-output--red">
+                    <div class="final-title text-accent-4">Смертельно опасно</div>
                     <div class="final-desc">
                         При смешивании происходит мощнейший взрыв. Если заранее нагреть две мензурки, взрыв произойдет мгновенно при контакте.
                         <br><br>
-                        <b style="color: var(--accent-red);">Урон:</b> 225 на тайле с сосудом, 150 на соседнем, 75 в радиусе 2 тайлов.
+                        <b class="text-accent-4">Урон:</b> 225 на тайле с сосудом, 150 на соседнем, 75 в радиусе 2 тайлов.
                         <br><br>
-                        <b style="color: var(--accent-yellow);">Эффекты:</b> +6 воспламеняемости (при 20u), поджигает. Внутрь: 4 термич., 2 яда, 1 кислотн. за ед.
+                        <b class="text-accent-5">Эффекты:</b> +6 воспламеняемости (при 20u), поджигает. Внутрь: 4 термич., 2 яда, 1 кислотн. за ед.
                     </div>
                     <div class="dose-info">Ввод: 10u</div>
                 </div>
@@ -777,16 +873,16 @@
         </div>
 
         <!-- Флогистон -->
-        <div class="card card-k4" style="--card-color: #ff4500;">
+        <div class="card card-orange-red tint-orange-red">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color: #ff4500; color: #fff;">Фл</span><h2 class="card-title">Флогистон</h2></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--orange-red">Фл</span><h2 class="card-title">Флогистон</h2></div>
                 <div class="card-stats">90u/менз.<br><span class="big-green">1 = 90u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
                 <div class="component-box">
                     <div class="comp-title">Серная кислота 30u</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 10 + <span class="reagent" style="--reagent-color:#FFF385">Сера</span> 10 + <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 20</div>
+                    <div class="comp-formula">= <span class="reagent r-vodorod">Водород</span> 10 + <span class="reagent r-sera">Сера</span> 10 + <span class="reagent r-kislorod">Кислород</span> 20</div>
                 </div>
                 <div class="section-label">Синтез конечного продукта</div>
                 <div>
@@ -799,7 +895,7 @@
                     <div class="final-desc">
                         При смешивании выделяет небольшое облако плазмы (скрубберы справятся).
                         <br><br>
-                        <b style="color: var(--accent-yellow);">Эффекты:</b> +4 воспламеняемости (при 20u), поджигает. Внутрь: 6 термич. и 2 яды за ед.
+                        <b class="text-accent-5">Эффекты:</b> +4 воспламеняемости (при 20u), поджигает. Внутрь: 6 термич. и 2 яды за ед.
                     </div>
                     <div class="dose-info">Ввод: 10–20u</div>
                 </div>
@@ -807,16 +903,16 @@
         </div>
 
         <!-- Напалм -->
-        <div class="card card-k5" style="--card-color: #ff8c00;">
+        <div class="card card-orange tint-orange">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color: #ff8c00; color: #000;">Н</span><h2 class="card-title">Напалм</h2></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--orange">Н</span><h2 class="card-title">Напалм</h2></div>
                 <div class="card-stats">90u/менз.<br><span class="big-green">1 = 90u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
                 <div class="component-box">
                     <div class="comp-title">Масло 30u</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 10 + <span class="reagent" style="--reagent-color:#22282B">Углерод</span> 10 + <span class="reagent" style="--reagent-color:#A76B1C">Сварочное топливо</span> 10</div>
+                    <div class="comp-formula">= <span class="reagent r-vodorod">Водород</span> 10 + <span class="reagent r-uglerod">Углерод</span> 10 + <span class="reagent r-svarochnoe-toplivo">Сварочное топливо</span> 10</div>
                 </div>
                 
                 <div class="section-label">Синтез конечного продукта</div>
@@ -831,7 +927,7 @@
                     <div class="final-desc">
                         «Немножко огнеопасен».
                         <br><br>
-                        <b style="color: var(--accent-cyan);">💡 Совет:</b> Лучший рецепт огнемета — 5 единиц CLF3 + бесконечное количество напалма. Поджог происходит даже от 0,01 единицы CLF3, а напалм сильнее поднимает параметр суммы горения, что даст максимально быстрый поджог и большой урон.
+                        <b class="text-accent-2">💡 Совет:</b> Лучший рецепт огнемета — 5 единиц CLF3 + бесконечное количество напалма. Поджог происходит даже от 0,01 единицы CLF3, а напалм сильнее поднимает параметр суммы горения, что даст максимально быстрый поджог и большой урон.
                     </div>
                     <div class="dose-info">Для оружия</div>
                 </div>
@@ -839,16 +935,16 @@
         </div>
 
         <!-- Фторсурфактант -->
-        <div class="card card-k2" style="--card-color: #00bfff;">
+        <div class="card card-sky tint-sky">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color: #00bfff; color: #000;">ФС</span><h2 class="card-title">Фторсурфактант</h2></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--sky">ФС</span><h2 class="card-title">Фторсурфактант</h2></div>
                 <div class="card-stats">100u партия<br><span class="big-green">1 = 100u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
                 <div class="component-box">
                     <div class="comp-title">Серная кислота 20u</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 10 + <span class="reagent" style="--reagent-color:#FFF385">Сера</span> 10 + <span class="reagent" style="--reagent-color:#c4f5ff">Кислород</span> 20</div>
+                    <div class="comp-formula">= <span class="reagent r-vodorod">Водород</span> 10 + <span class="reagent r-sera">Сера</span> 10 + <span class="reagent r-kislorod">Кислород</span> 20</div>
                 </div>
                 <div class="section-label">Синтез конечного продукта</div>
                 <div>
@@ -856,8 +952,8 @@
                     <div class="synth-step"><div class="synth-num">2</div><div class="synth-name">Углерод</div><div class="synth-qty">40u</div></div>
                     <div class="synth-step"><div class="synth-num">3</div><div class="synth-name">Фтор</div><div class="synth-qty">40u</div></div>
                 </div>
-                <div class="final-output" style="border-color: var(--accent-cyan);">
-                    <div class="final-title" style="color: var(--accent-cyan);">Реакция с водой (1:1)</div>
+                <div class="final-output final-output--cyan">
+                    <div class="final-title text-accent-2">Реакция с водой (1:1)</div>
                     <div class="final-desc">
                         При смешивании 1u Фторсурфактанта и 1u Воды образуется <b>пена</b>. Пена скользкая (нужна спец. обувь или медленная ходьба).
                         <br><br>
@@ -869,21 +965,21 @@
         </div>
 
         <!-- Пенообразующий агент -->
-        <div class="card card-k5" style="--card-color: #c0c0c0;">
+        <div class="card card-silver tint-silver">
             <div class="card-header">
-                <div class="card-title-wrapper"><span class="k-badge" style="background-color: #c0c0c0; color: #000;">ПА</span><h2 class="card-title">Пенообразующий агент</h2></div>
+                <div class="card-title-wrapper"><span class="k-badge k-badge--silver">ПА</span><h2 class="card-title">Пенообразующий агент</h2></div>
                 <div class="card-stats">100u партия<br><span class="big-green">1 = 100u</span></div>
             </div>
             <div class="card-content">
                 <div class="section-label">Промежуточные компоненты</div>
                 <div class="component-box">
                     <div class="comp-title">Синтез пенообразователя</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#CCCCCC">Водород</span> 50 + <span class="reagent" style="--reagent-color:#c0c8ff">Литий</span> 50 → 100u</div>
+                    <div class="comp-formula">= <span class="reagent r-vodorod">Водород</span> 50 + <span class="reagent r-litiy">Литий</span> 50 → 100u</div>
                 </div>
                 <div class="section-label">Синтез металлической пены</div>
                 <div class="component-box">
                     <div class="comp-title">Реакция (60u + 20u + 20u)</div>
-                    <div class="comp-formula">= <span class="reagent" style="--reagent-color:#C0C0C0">Алюминий</span> или <span class="reagent" style="--reagent-color:#434B4D">Железо</span> 60u + <span class="reagent" style="--reagent-color:#5050FF">Фторсерная кислота</span> 20u + <span class="reagent" style="--reagent-color:#c0c0c0">Пенообразователь</span> 20u</div>
+                    <div class="comp-formula">= <span class="reagent r-alyuminiy">Алюминий</span> или <span class="reagent r-zhelezo">Железо</span> 60u + <span class="reagent r-ftorsernaya-kislota">Фторсерная кислота</span> 20u + <span class="reagent r-penoobrazovatel">Пенообразователь</span> 20u</div>
                 </div>
                 <div class="final-output">
                     <div class="final-title">Металлические стены</div>
@@ -898,125 +994,6 @@
         </div>
     </div>
 </div>
-<footer class="site-footer">
-    <p>
-        <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=2964110818" target="_blank" rel="noopener noreferrer">
-            || Гайд на химикаты со стима, на случай если чего-то не хватает. + Это то, откуда брались референсы ||
-        </a>
-    </p>
-</footer>
-<script>
-    const toggleBtn = document.getElementById('theme-toggle');
-    const expToggleBtn = document.getElementById('exp-toggle');
-    const htmlElement = document.documentElement;
-    const bodyElement = document.body;
-
-    function updateThemeButtonText(theme) {
-        toggleBtn.innerText = theme === 'dark' ? '☀️ Светлая тема' : '🌙 Тёмная тема';
-    }
-    updateThemeButtonText(htmlElement.getAttribute('data-theme'));
-    toggleBtn.addEventListener('click', () => {
-        const newTheme = htmlElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        htmlElement.setAttribute('data-theme', newTheme);
-        localStorage.setItem('theme', newTheme);
-        updateThemeButtonText(newTheme);
-        setTimeout(layoutMasonry, 50);
-    });
-
-    function updateExpButtonText(isExp) {
-        expToggleBtn.innerText = isExp ? 'Режим: Экспериментальный' : 'Режим: Обычный';
-    }
-
-    function fixReagentColors() {
-        document.querySelectorAll('.reagent').forEach(el => {
-            const color = el.style.getPropertyValue('--reagent-color').trim();
-            if (!color) return;
-            let r, g, b;
-            if (color.startsWith('#')) {
-                let hex = color.substring(1);
-                if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
-                r = parseInt(hex.substring(0, 2), 16);
-                g = parseInt(hex.substring(2, 4), 16);
-                b = parseInt(hex.substring(4, 6), 16);
-            } else { return; }
-            const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
-            const textColor = (yiq >= 128) ? '#000' : '#fff';
-            const borderColor = (yiq >= 128) ? 'rgba(0,0,0,0.4)' : 'rgba(255,255,255,0.5)';
-            el.style.setProperty('color', textColor, 'important');
-            el.style.setProperty('-webkit-text-fill-color', textColor, 'important');
-            el.style.setProperty('border-color', borderColor, 'important');
-        });
-    }
-
-    if (localStorage.getItem('experiment') === 'true') {
-        bodyElement.classList.add('exp-mode');
-        updateExpButtonText(true);
-        setTimeout(fixReagentColors, 100);
-    } else {
-        updateExpButtonText(false);
-    }
-
-    expToggleBtn.addEventListener('click', () => {
-        bodyElement.classList.toggle('exp-mode');
-        const isExp = bodyElement.classList.contains('exp-mode');
-        localStorage.setItem('experiment', isExp);
-        updateExpButtonText(isExp);
-        if (isExp) {
-            setTimeout(fixReagentColors, 50);
-        } else {
-            document.querySelectorAll('.reagent').forEach(el => {
-                el.style.removeProperty('color');
-                el.style.removeProperty('-webkit-text-fill-color');
-                el.style.removeProperty('border-color');
-            });
-        }
-        setTimeout(layoutMasonry, 50);
-    });
-
-    // --- Боковая навигация по категориям ---
-    document.querySelectorAll('.side-nav button').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const target = document.getElementById(btn.dataset.target);
-            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-    });    
-
-    // --- Masonry (Кладка) для карточек ---
-    function layoutMasonry() {
-        const grids = document.querySelectorAll('.grid-container');
-        grids.forEach(grid => {
-            const cards = grid.querySelectorAll('.card');
-            if (cards.length === 0) return;
-
-            if (cards.length <= 3) {
-                grid.style.gridAutoRows = 'auto'; 
-                cards.forEach(card => {
-                    card.style.gridRowEnd = 'auto';
-                });
-                return;
-            }
-
-            grid.style.gridAutoRows = '1px'; 
-            
-            cards.forEach(card => {
-                card.style.gridRowEnd = 'auto';
-            });
-            
-            const gap = parseInt(getComputedStyle(grid).gap) || 16;
-            cards.forEach(card => {
-                const height = card.getBoundingClientRect().height;
-                const rowSpan = Math.ceil((height + gap) / (1 + gap));
-                card.style.gridRowEnd = `span ${rowSpan}`;
-            });
-        });
-    }
-
-    window.addEventListener('load', layoutMasonry);
-    window.addEventListener('resize', () => {
-        clearTimeout(window.masonryTimeout);
-        window.masonryTimeout = setTimeout(layoutMasonry, 100);
-    });
-</script>
 
 </body>
 </html>
